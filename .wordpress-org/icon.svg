@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Deep Navy Background (Exact Match with Banner) -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070E1C"/>
+      <stop offset="50%" stop-color="#0C172D"/>
+      <stop offset="100%" stop-color="#112240"/>
+    </linearGradient>
+
+    <!-- Diagonal Ambient Glows -->
+    <radialGradient id="ambientCyan" cx="28%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientGreen" cx="72%" cy="72%" r="48%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Frosted Glass Card -->
+    <linearGradient id="cardFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B2A47" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0B1325" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#334155" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Icon Gradients -->
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="flowGrad" gradientUnits="userSpaceOnUse" x1="106" y1="106" x2="144" y2="144">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#22C55E"/>
+    </linearGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+
+    <!-- Glow Filters -->
+    <filter id="glowCyan" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.7"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="256" height="256" fill="url(#bgGrad)"/>
+
+  <!-- Subtle Technical Grid -->
+  <g stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1">
+    <path d="M0 32 H256 M0 64 H256 M0 96 H256 M0 128 H256 M0 160 H256 M0 192 H256 M0 224 H256"/>
+    <path d="M32 0 V256 M64 0 V256 M96 0 V256 M128 0 V256 M160 0 V256 M192 0 V256 M224 0 V256"/>
+  </g>
+
+  <!-- Ambient Glows -->
+  <rect width="256" height="256" fill="url(#ambientCyan)"/>
+  <rect width="256" height="256" fill="url(#ambientGreen)"/>
+
+  <!-- Frosted Glass Rounded Square Card -->
+  <g filter="url(#cardShadow)">
+    <rect x="20" y="20" width="216" height="216" rx="46" fill="url(#cardFill)" stroke="url(#cardBorder)" stroke-width="2.5"/>
+    <!-- Top Glass Highlight -->
+    <path d="M66 21.5 H190" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- TOP-LEFT: Larger Cyan Chain-Link Icon (Referer URL) -->
+  <g transform="translate(82, 82) rotate(-45) scale(1.32)" filter="url(#glowCyan)">
+    <rect x="-32" y="-14" width="34" height="28" rx="14" fill="none" stroke="url(#cyanGrad)" stroke-width="8.5"/>
+    <rect x="-2" y="-14" width="34" height="28" rx="14" fill="none" stroke="url(#cyanGrad)" stroke-width="8.5"/>
+    <line x1="-10" y1="0" x2="10" y2="0" stroke="#E0F2FE" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- CENTER: Diagonal Flow Arrow (Top-Left to Bottom-Right) -->
+  <g filter="url(#glowCyan)">
+    <line x1="112" y1="112" x2="136" y2="136" stroke="url(#flowGrad)" stroke-width="8" stroke-linecap="round"/>
+    <polyline points="118,136 138,138 136,118" fill="none" stroke="#34D399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- BOTTOM-RIGHT: Larger Emerald Unlocked Padlock (Allowed Login) -->
+  <g transform="translate(174, 174) scale(1.22)" filter="url(#glowGreen)">
+    <!-- Open Shackle (unlocked) -->
+    <path d="M-16,-14 V-27 C-16,-39 -6,-47 6,-47 C16,-47 24,-40 25,-30"
+          fill="none" stroke="url(#greenGrad)" stroke-width="8" stroke-linecap="round"/>
+    <!-- Lock Body -->
+    <rect x="-26" y="-14" width="52" height="44" rx="10" fill="#064E3B" fill-opacity="0.58" stroke="url(#greenGrad)" stroke-width="6.5"/>
+    <!-- Checkmark inside Lock Body -->
+    <polyline points="-10,8 -2,16 13,0" fill="none" stroke="#ECFDF5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
