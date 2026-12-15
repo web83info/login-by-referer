@@ -1,0 +1,9 @@
+.git
+.github
+.gitignore
+.distignore
+.wordpress-org
+.DS_Store
+build
+*.scss
+*.map

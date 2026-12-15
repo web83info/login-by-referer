@@ -1,0 +1,41 @@
+name: Release Plugin ZIP
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build installable WordPress plugin ZIP
+        run: |
+          mkdir -p build/login-by-referer
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.distignore' \
+            --exclude='.wordpress-org' \
+            --exclude='.DS_Store' \
+            --exclude='build' \
+            --exclude='*.scss' \
+            --exclude='*.map' \
+            ./ build/login-by-referer/
+          (cd build && zip -r ../login-by-referer.zip login-by-referer)
+
+      - name: Create GitHub Release and attach ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" login-by-referer.zip \
+            --title "Login by Referer ${GITHUB_REF_NAME}" \
+            --generate-notes
