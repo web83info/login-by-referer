@@ -11,9 +11,9 @@
  * Plugin Name:         Login by Referer
  * Plugin URI:
  * Description:         This plugin allows a user to login by specific referer.
- * Version:             1.0.7
- * Requires at least:   6.0
- * Tested up to:        7.1
+ * Version:             1.0.8
+ * Requires at least:   6.2
+ * Tested up to:        7.2
  * Requires PHP:        7.4
  * Author:              web83info <me@web83.info>
  * Author URI:
