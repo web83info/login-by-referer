@@ -5,7 +5,7 @@ Tags: login, referer, auto login, authentication, access control
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,8 +19,8 @@ It is designed for lightweight, frictionless access from an external portal, int
 
 = Key Features =
 
-* **Referer-Based Auto Login**: Automatically authenticates logged-out visitors whose `HTTP_REFERER` matches any of your allowed URLs (one URL per line).
-* **Designated User Account**: Choose a specific WordPress user account to log visitors into under **Settings → Login by Referer**. Your own currently logged-in account is excluded from the list to prevent accidental lockout.
+* **Referer-Based Auto Login**: Automatically authenticates logged-out visitors whose `HTTP_REFERER` strictly matches any configured allowed `http://` or `https://` URL (exact scheme, host, and port match, plus boundary-safe path prefix match).
+* **Low-Privilege Designated User**: Choose a dedicated read-only WordPress user account (such as **Subscriber**) under **Settings → Login by Referer**. Elevated-privilege accounts and your own account are blocked both in the settings UI and at runtime.
 * **Dashboard Access Blocked**: Users logged in via the designated account are automatically redirected away from `wp-admin` to the site home page.
 * **Clean Logout-Only Admin Bar**: Hides default WordPress admin bar items for the auto-logged-in user and displays only a simple **Logout** button.
 * **No Impact on Existing Sessions**: Visitors who are already logged in are never overwritten or logged out by the referer check.
@@ -52,11 +52,11 @@ Development takes place on [GitHub](https://github.com/web83info/login-by-refere
 
 = How does referer matching work? =
 
-When a logged-out visitor accesses your site, the plugin checks `$_SERVER['HTTP_REFERER']` against each non-empty line configured in **Allowed referer**. If any configured string matches within the incoming referer URL, the visitor is automatically logged in as the designated user.
+When a logged-out visitor accesses your site's front end, the plugin parses `$_SERVER['HTTP_REFERER']` and compares it against each configured `http://` or `https://` URL in **Allowed referer**. Matching requires an exact scheme, host, and port match, plus a boundary-safe path prefix match (for example, `https://trusted-site.example/portal/` matches `/portal` and `/portal/page`, but not `/portal-other` or query-embedded URLs on another domain).
 
 = Why is my own administrator account not shown in "User to login"? =
 
-The plugin intentionally excludes the currently logged-in user from the selection list so you cannot accidentally lock yourself out of the WordPress dashboard. Create a separate low-privilege user (such as **Subscriber**) for auto login.
+For security, only low-privilege read-only user accounts (such as **Subscriber**) can be selected for automatic login, and the currently logged-in user is always excluded. Accounts with elevated capabilities (such as `edit_posts` or `manage_options`) are rejected both when saving settings and during auto login.
 
 = Can auto-logged-in users access the WordPress admin dashboard? =
 
@@ -78,6 +78,11 @@ No. HTTP `Referer` headers can be spoofed by advanced users. Use this plugin onl
 Yes, if you check **Delete the settings when uninstall** before deleting the plugin. On WordPress Multisite networks, it removes the plugin's options across all sub-sites as well.
 
 == Changelog ==
+
+= 1.0.9 - 2026-12-21 =
+* Security: Replace substring `strpos()` referer matching with strict URL parsing (exact `http`/`https` scheme, host, and port match plus boundary-safe path prefix match).
+* Security: Enforce a low-privilege ceiling (read-only accounts such as Subscriber) for auto-login users in the settings UI, option sanitization, and runtime `auto_login()`.
+* Security: Skip `auto_login()` on `wp-admin`, AJAX, and REST API requests, and harden option sanitization.
 
 = 1.0.8 - 2026-12-16 =
 * Docs: Expand plugin description, installation guide, and FAQ in readme.txt.
@@ -111,7 +116,8 @@ Yes, if you check **Delete the settings when uninstall** before deleting the plu
 
 == Upgrade Notice ==
 
-* No upgrade notice for now.
+= 1.0.9 =
+Security update: Referer URLs now require an explicit `http://` or `https://` scheme and are strictly matched by origin and path boundary. Auto-login is now restricted to low-privilege read-only users (such as Subscriber). Please review Settings → Login by Referer after updating.
 
 == Screenshots ==
 
