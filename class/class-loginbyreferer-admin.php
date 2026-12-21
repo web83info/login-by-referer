@@ -157,10 +157,14 @@ class LoginByReferer_Admin {
 	 */
 	public function register_field_referer_allowed_html() {
 		printf(
-			'<textarea rows="8" cols="30" name="%s_referer_allowed" id="%s_referer_allowed">%s</textarea>',
+			'<textarea rows="8" cols="50" name="%s_referer_allowed" id="%s_referer_allowed">%s</textarea>',
 			esc_attr( LoginByReferer_Core::PLUGIN_PREFIX ),
 			esc_attr( LoginByReferer_Core::PLUGIN_PREFIX ),
-			esc_html( get_option( LoginByReferer_Core::PLUGIN_PREFIX . '_referer_allowed' ) )
+			esc_textarea( (string) get_option( LoginByReferer_Core::PLUGIN_PREFIX . '_referer_allowed' ) )
+		);
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Enter one full URL per line including http:// or https:// (e.g., https://example.com/ or https://example.com/portal/). Lines without a valid http/https scheme are ignored.', 'login-by-referer' )
 		);
 	}
 
@@ -179,32 +183,62 @@ class LoginByReferer_Admin {
 	 * @return void
 	 */
 	public function register_field_user_id_html() {
-		$users = get_users();
-		echo esc_html__( 'Login as the following user.', 'login-by-referer' );
-		echo '<ul>';
+		$current_user_id = get_current_user_id();
+		$saved_user_id   = absint( get_option( LoginByReferer_Core::PLUGIN_PREFIX . '_user_id' ) );
+
+		if ( $saved_user_id > 0 ) {
+			$saved_user = get_user_by( 'id', $saved_user_id );
+			if ( $saved_user && ! LoginByReferer_Core::is_allowed_autologin_user( $saved_user ) ) {
+				printf(
+					'<div class="notice notice-warning inline"><p>%s</p></div>',
+					esc_html__( 'The previously selected user has elevated privileges, so automatic login is currently disabled for security. Please select a low-privilege user (such as Subscriber).', 'login-by-referer' )
+				);
+			}
+		}
+
+		$users         = get_users();
+		$allowed_users = array();
 		foreach ( $users as $user ) {
-			// Do not allow register yourself.
-			if ( wp_get_current_user()->id === $user->id ) {
+			// Do not allow registering yourself or elevated-privilege users.
+			if ( $current_user_id === (int) $user->ID ) {
 				continue;
 			}
+			if ( ! LoginByReferer_Core::is_allowed_autologin_user( $user ) ) {
+				continue;
+			}
+			$allowed_users[] = $user;
+		}
+
+		if ( empty( $allowed_users ) ) {
+			printf(
+				'<p class="description">%s</p>',
+				esc_html__( 'No eligible low-privilege users found. Please create a read-only user account (such as Subscriber) for automatic login.', 'login-by-referer' )
+			);
+			return;
+		}
+
+		echo esc_html__( 'Login as the following low-privilege user (only read-only accounts such as Subscriber are shown).', 'login-by-referer' );
+		echo '<ul>';
+		foreach ( $allowed_users as $user ) {
 			echo '<li>';
 			printf(
 				'<input type="radio" name="%s_user_id" id="%s_user_id_%s" value="%s" %s />',
 				esc_attr( LoginByReferer_Core::PLUGIN_PREFIX ),
 				esc_attr( LoginByReferer_Core::PLUGIN_PREFIX ),
-				esc_attr( $user->id ),
-				esc_attr( $user->id ),
-				checked( get_option( LoginByReferer_Core::PLUGIN_PREFIX . '_user_id', true ), $user->id, false ),
+				esc_attr( $user->ID ),
+				esc_attr( $user->ID ),
+				checked( $saved_user_id, (int) $user->ID, false )
 			);
 			printf(
 				'<label for="%s_user_id_%s">%s (%s)</label>',
 				esc_attr( LoginByReferer_Core::PLUGIN_PREFIX ),
-				esc_attr( $user->id ),
-				esc_attr( $user->display_name ),
-				esc_attr( $user->user_login )
+				esc_attr( $user->ID ),
+				esc_html( $user->display_name ),
+				esc_html( $user->user_login )
 			);
 			echo '</li>';
 		}
+		echo '</ul>';
 	}
 
 	/**
@@ -271,22 +305,130 @@ class LoginByReferer_Admin {
 		register_setting(
 			LoginByReferer_Core::PLUGIN_PREFIX . '-field',
 			LoginByReferer_Core::PLUGIN_PREFIX . '_referer_allowed',
-			'esc_html',
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_referer_allowed' ),
+			)
 		);
 		register_setting(
 			LoginByReferer_Core::PLUGIN_PREFIX . '-field',
 			LoginByReferer_Core::PLUGIN_PREFIX . '_user_id',
-			'esc_attr',
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_user_id' ),
+			)
 		);
 		register_setting(
 			LoginByReferer_Core::PLUGIN_PREFIX . '-field',
 			LoginByReferer_Core::PLUGIN_PREFIX . '_other_init',
-			'esc_attr',
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
+			)
 		);
 		register_setting(
 			LoginByReferer_Core::PLUGIN_PREFIX . '-field',
 			LoginByReferer_Core::PLUGIN_PREFIX . '_other_uninstall',
-			'esc_attr',
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
+			)
 		);
+	}
+
+	/**
+	 * Sanitize allowed referer URLs (one full http/https URL per line).
+	 *
+	 * @param mixed $value Raw input value.
+	 * @return string
+	 */
+	public function sanitize_referer_allowed( $value ) {
+		$raw           = str_replace( array( "\r\n", "\r", "\n" ), "\n", (string) $value );
+		$lines         = explode( "\n", $raw );
+		$clean_lines   = array();
+		$invalid_count = 0;
+
+		foreach ( $lines as $line ) {
+			$line = trim( $line );
+			if ( '' === $line ) {
+				continue;
+			}
+
+			$parts  = wp_parse_url( $line );
+			$scheme = is_array( $parts ) && ! empty( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
+			$host   = is_array( $parts ) && ! empty( $parts['host'] ) ? $parts['host'] : '';
+			$path   = is_array( $parts ) && isset( $parts['path'] ) ? $parts['path'] : '';
+
+			if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || '' === $host || false !== strpos( $path, '..' ) ) {
+				++$invalid_count;
+				continue;
+			}
+
+			$sanitized_url = esc_url_raw( $line, array( 'http', 'https' ) );
+			if ( '' !== $sanitized_url ) {
+				$clean_lines[] = $sanitized_url;
+			} else {
+				++$invalid_count;
+			}
+		}
+
+		if ( $invalid_count > 0 ) {
+			add_settings_error(
+				LoginByReferer_Core::PLUGIN_PREFIX . '_referer_allowed',
+				'invalid_referer_url',
+				__( 'Some allowed referer entries were skipped because they did not include a valid http:// or https:// URL.', 'login-by-referer' ),
+				'warning'
+			);
+		}
+
+		return implode( "\n", $clean_lines );
+	}
+
+	/**
+	 * Sanitize target auto-login user ID and enforce privilege ceiling.
+	 *
+	 * @param mixed $value Raw input value.
+	 * @return string
+	 */
+	public function sanitize_user_id( $value ) {
+		$value = trim( (string) $value );
+		if ( '' === $value ) {
+			return '';
+		}
+
+		$user_id = absint( $value );
+		$user    = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+
+		if (
+			! $user ||
+			get_current_user_id() === (int) $user->ID ||
+			! LoginByReferer_Core::is_allowed_autologin_user( $user )
+		) {
+			add_settings_error(
+				LoginByReferer_Core::PLUGIN_PREFIX . '_user_id',
+				'invalid_autologin_user',
+				__( 'Selected user is not eligible for automatic login. Only low-privilege read-only users (such as Subscriber) are allowed.', 'login-by-referer' ),
+				'error'
+			);
+
+			$existing_id   = absint( get_option( LoginByReferer_Core::PLUGIN_PREFIX . '_user_id' ) );
+			$existing_user = $existing_id > 0 ? get_user_by( 'id', $existing_id ) : false;
+			if ( $existing_user && get_current_user_id() !== (int) $existing_user->ID && LoginByReferer_Core::is_allowed_autologin_user( $existing_user ) ) {
+				return (string) $existing_id;
+			}
+			return '';
+		}
+
+		return (string) $user->ID;
+	}
+
+	/**
+	 * Sanitize checkbox option value.
+	 *
+	 * @param mixed $value Raw input value.
+	 * @return string
+	 */
+	public function sanitize_checkbox( $value ) {
+		return '1' === (string) $value ? '1' : '0';
 	}
 }
